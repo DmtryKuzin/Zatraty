@@ -1,0 +1,163 @@
+{
+  "version": 1,
+  "settings": {
+    "income": 300000,
+    "items": [
+      { "id": "rent",         "name": "Аренда жилья",                          "amount": 60000 },
+      { "id": "util-housing", "name": "Коммуналка за жилье",                   "amount": 10000 },
+      { "id": "parents",      "name": "Отложить родителям",                    "amount": 30000 },
+      { "id": "savings",      "name": "Отложить просто накопления",            "amount": 50000 },
+      { "id": "util-apt",     "name": "Коммуналка наша квартира",              "amount": 15000 },
+      { "id": "mobile",       "name": "Оплата мобильных",                      "amount": 1400 },
+      { "id": "school-max",   "name": "Школа Макс",                            "amount": 13000 },
+      { "id": "food",         "name": "Еда",                                   "amount": 50000 },
+      { "id": "finik",        "name": "Финик (накопление на обслуживание)",    "amount": 5000 },
+      { "id": "gym-dima",     "name": "Тренировки Дима",                       "amount": 5500 },
+      { "id": "gym-max",      "name": "Тренировки Макс",                       "amount": 5500 },
+      { "id": "bike",         "name": "Аренда байка",                          "amount": 10000 }
+    ],
+    "electricityRateVnd": 4000,
+    "waterPeople": 3,
+    "waterRateVnd": 100000,
+    "cleaningRateVnd": 150000,
+    "defaultVndPerRub": 300
+  },
+  "secrets": {
+    "token": ""
+  },
+  "months": {
+    "2026-10": {
+      "closed": true,
+      "plan": {
+        "income": 300000,
+        "items": [
+          { "id": "rent",         "name": "Аренда жилья",                          "amount": 60000 },
+          { "id": "util-housing", "name": "Коммуналка за жилье",                   "amount": 10000 },
+          { "id": "parents",      "name": "Отложить родителям",                    "amount": 30000 },
+          { "id": "savings",      "name": "Отложить просто накопления",            "amount": 50000 },
+          { "id": "util-apt",     "name": "Коммуналка наша квартира",              "amount": 15000 },
+          { "id": "mobile",       "name": "Оплата мобильных",                      "amount": 1400 },
+          { "id": "school-max",   "name": "Школа Макс",                            "amount": 13000 },
+          { "id": "food",         "name": "Еда",                                   "amount": 50000 },
+          { "id": "finik",        "name": "Финик (накопление на обслуживание)",    "amount": 5000 },
+          { "id": "gym-dima",     "name": "Тренировки Дима",                       "amount": 5500 },
+          { "id": "gym-max",      "name": "Тренировки Макс",                       "amount": 5500 },
+          { "id": "bike",         "name": "Аренда байка",                          "amount": 10000 }
+        ],
+        "electricityRateVnd": 4000,
+        "waterPeople": 3,
+        "waterRateVnd": 100000,
+        "cleaningRateVnd": 150000
+      },
+      "meterIn": 21478.4,
+      "meterOut": 21687,
+      "electricityPaidVnd": 834400,
+      "waterPaidVnd": 300000,
+      "cleaningPaidVnd": 150000,
+      "vndPerRub": 300,
+      "paid": {
+        "rent": 60000,
+        "util-housing": 10000,
+        "parents": 30000,
+        "savings": 50000,
+        "util-apt": 15000,
+        "mobile": 1400,
+        "school-max": 13000,
+        "food": 50000,
+        "finik": 5000,
+        "gym-dima": 5500,
+        "gym-max": 5500,
+        "bike": 10000
+      }
+    },
+    "2026-11": {
+      "closed": true,
+      "plan": {
+        "income": 300000,
+        "items": [
+          { "id": "rent",         "name": "Аренда жилья",                          "amount": 60000 },
+          { "id": "util-housing", "name": "Коммуналка за жилье",                   "amount": 10000 },
+          { "id": "parents",      "name": "Отложить родителям",                    "amount": 30000 },
+          { "id": "savings",      "name": "Отложить просто накопления",            "amount": 50000 },
+          { "id": "util-apt",     "name": "Коммуналка наша квартира",              "amount": 15000 },
+          { "id": "mobile",       "name": "Оплата мобильных",                      "amount": 1400 },
+          { "id": "school-max",   "name": "Школа Макс",                            "amount": 13000 },
+          { "id": "food",         "name": "Еда",                                   "amount": 50000 },
+          { "id": "finik",        "name": "Финик (накопление на обслуживание)",    "amount": 5000 },
+          { "id": "gym-dima",     "name": "Тренировки Дима",                       "amount": 5500 },
+          { "id": "gym-max",      "name": "Тренировки Макс",                       "amount": 5500 },
+          { "id": "bike",         "name": "Аренда байка",                          "amount": 10000 }
+        ],
+        "electricityRateVnd": 4000,
+        "waterPeople": 3,
+        "waterRateVnd": 100000,
+        "cleaningRateVnd": 150000
+      },
+      "meterIn": 21687,
+      "meterOut": 21865,
+      "electricityPaidVnd": 712000,
+      "waterPaidVnd": 300000,
+      "cleaningPaidVnd": 150000,
+      "vndPerRub": 302,
+      "paid": {
+        "rent": 60000,
+        "util-housing": 10000,
+        "parents": 30000,
+        "savings": 50000,
+        "util-apt": 15000,
+        "mobile": 1400,
+        "school-max": 13000,
+        "food": 50000,
+        "finik": 5000,
+        "gym-dima": 5500,
+        "gym-max": 5500,
+        "bike": 10000
+      }
+    },
+    "2026-12": {
+      "closed": false,
+      "plan": {
+        "income": 300000,
+        "items": [
+          { "id": "rent",         "name": "Аренда жилья",                          "amount": 60000 },
+          { "id": "util-housing", "name": "Коммуналка за жилье",                   "amount": 10000 },
+          { "id": "parents",      "name": "Отложить родителям",                    "amount": 30000 },
+          { "id": "savings",      "name": "Отложить просто накопления",            "amount": 50000 },
+          { "id": "util-apt",     "name": "Коммуналка наша квартира",              "amount": 15000 },
+          { "id": "mobile",       "name": "Оплата мобильных",                      "amount": 1400 },
+          { "id": "school-max",   "name": "Школа Макс",                            "amount": 13000 },
+          { "id": "food",         "name": "Еда",                                   "amount": 50000 },
+          { "id": "finik",        "name": "Финик (накопление на обслуживание)",    "amount": 5000 },
+          { "id": "gym-dima",     "name": "Тренировки Дима",                       "amount": 5500 },
+          { "id": "gym-max",      "name": "Тренировки Макс",                       "amount": 5500 },
+          { "id": "bike",         "name": "Аренда байка",                          "amount": 10000 }
+        ],
+        "electricityRateVnd": 4000,
+        "waterPeople": 3,
+        "waterRateVnd": 100000,
+        "cleaningRateVnd": 150000
+      },
+      "meterIn": 21865,
+      "meterOut": 22022,
+      "electricityPaidVnd": 0,
+      "waterPaidVnd": 0,
+      "cleaningPaidVnd": 0,
+      "vndPerRub": 300,
+      "paid": {
+        "rent": 0,
+        "util-housing": 0,
+        "parents": 0,
+        "savings": 0,
+        "util-apt": 0,
+        "mobile": 0,
+        "school-max": 0,
+        "food": 0,
+        "finik": 0,
+        "gym-dima": 0,
+        "gym-max": 0,
+        "bike": 0
+      }
+    }
+  },
+  "currentMonth": "2026-12"
+}
