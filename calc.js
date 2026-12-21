@@ -8,6 +8,13 @@ export function parseAmount(value) {
   return parseInt(s, 10);
 }
 
+export function parseMeter(value) {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+  const s = String(value).trim().replace(/\s+/g, '').replace(/,/g, '.');
+  if (!/^\d+(\.\d+)?$/.test(s)) return null;
+  return parseFloat(s);
+}
+
 export function itemStatus(planAmount, paid) {
   const remaining = planAmount - paid;
   return { remaining, done: paid >= planAmount };

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 import {
-  parseAmount, itemStatus, itemsTotal, electricityVnd,
+  parseAmount, parseMeter, itemStatus, itemsTotal, electricityVnd,
   monthUtilitiesVnd, toRub, freeRemainder, nextMonthKey,
   newMonthFrom, deleteMonth,
 } from '../calc.js';
@@ -53,6 +53,14 @@ test('parseAmount: пробелы ок, пустота 0, мусор и дроб
 
 test('nextMonthKey: переход через год', () => {
   assert.equal(nextMonthKey('2026-12'), '2027-01');
+});
+
+test('parseMeter: дробные показания счётчика', () => {
+  assert.equal(parseMeter('22022'), 22022);
+  assert.equal(parseMeter('21865,4'), 21865.4);
+  assert.equal(parseMeter('21 865,4'), 21865.4);
+  assert.equal(parseMeter('abc'), null);
+  assert.equal(parseMeter(''), null);
 });
 
 test('newMonthFrom: снапшот и цепочка счётчика', () => {

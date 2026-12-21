@@ -63,6 +63,14 @@ input {
 }
 input:focus { outline: none; border-color: var(--accent); }
 
+.num-input {
+  width: 112px;
+  padding: 6px 8px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  border-radius: 8px;
+}
+
 /* --- Вход --- */
 
 .login { display: flex; justify-content: center; padding-top: 12vh; }
