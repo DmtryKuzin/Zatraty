@@ -62,6 +62,11 @@
         "id": "bike",
         "name": "Аренда байка",
         "amount": 10000
+      },
+      {
+        "id": "item-1797863048600",
+        "name": "Тест статья",
+        "amount": 0
       }
     ],
     "electricityRateVnd": 4000,
@@ -322,6 +327,11 @@
             "id": "bike",
             "name": "Аренда байка",
             "amount": 10000
+          },
+          {
+            "id": "item-1797863048600",
+            "name": "Тест статья",
+            "amount": 0
           }
         ],
         "electricityRateVnd": 4000,
