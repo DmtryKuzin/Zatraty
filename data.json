@@ -336,7 +336,7 @@
       "cleaningPaidVnd": 0,
       "vndPerRub": 300,
       "paid": {
-        "rent": 0,
+        "rent": 60000,
         "util-housing": 0,
         "parents": 0,
         "savings": 0,
