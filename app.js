@@ -361,6 +361,7 @@ function renderMonthBody(month) {
 
   return `
     ${chainWarn}
+    <div class="month-grid">
     <div class="card">
       <div class="summary-row">
         <span>Доход: <span class="num">${fmtRub(plan.income)}</span></span>
@@ -396,6 +397,7 @@ function renderMonthBody(month) {
         <span>Итого: <b>${utils.total === null ? dash : fmtVnd(utils.total)}</b></span>
         <span class="rub">${utils.total === null ? '' : `≈ ${fmtRub(toRub(utils.total, view.vndPerRub))} `}(курс ${canEdit ? numInput('vndPerRub', 'vndPerRub', view.vndPerRub) : nf.format(view.vndPerRub)} ₫ за 1 ₽)</span>
       </div>
+    </div>
     </div>`;
 }
 

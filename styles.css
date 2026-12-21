@@ -243,6 +243,26 @@ input:focus { outline: none; border-color: var(--accent); }
 
 .month-actions { display: flex; gap: 10px; margin-bottom: 14px; }
 
+/* --- Адаптация под ПК --- */
+
+.month-grid { display: grid; gap: 14px; }
+
+@media (min-width: 768px) {
+  body { font-size: 17px; }
+  #app { max-width: 780px; padding: 28px 24px 48px; }
+  .card { padding: 18px; border-radius: var(--radius); }
+  .month-title { font-size: 30px; }
+  .item { padding: 11px 12px; }
+  .num-input { width: 130px; }
+  .save-bar button { padding: 14px; }
+}
+
+@media (min-width: 1180px) {
+  #app { max-width: 1060px; }
+  .month-grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: start; gap: 18px; }
+  .login { padding-top: 18vh; }
+}
+
 /* --- Модалка настроек --- */
 
 .modal-overlay {
