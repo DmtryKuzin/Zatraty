@@ -2,9 +2,9 @@
 
 import {
   parseAmount, parseMeter, itemStatus, itemsTotal, electricityVnd,
-  monthUtilitiesVnd, toRub, freeRemainder,
+  monthUtilitiesVnd, toRub, freeRemainder, nextMonthKey, newMonthFrom, deleteMonth,
 } from './calc.js';
-import { decryptToken } from './crypto.js';
+import { decryptToken, encryptToken } from './crypto.js';
 import { getRepoFile, putRepoFile, DEFAULT_CFG } from './api.js';
 
 export const state = {
@@ -193,7 +193,10 @@ function renderApp() {
   app.innerHTML = `
     <div class="topbar">
       <span class="role-chip">${isAdmin() ? '🔑' : '👤'} ${roleLabel}</span>
-      <button class="linkish" id="btn-switch-role">сменить роль</button>
+      <span>
+        ${isAdmin() ? '<button class="linkish" id="btn-settings">⚙ настройки</button>' : ''}
+        <button class="linkish" id="btn-switch-role">сменить роль</button>
+      </span>
     </div>
     <div class="tabs" id="tabs"></div>
     <div id="month-page"></div>
@@ -207,6 +210,7 @@ function renderApp() {
     state.token = null;
     renderLogin();
   };
+  if (isAdmin()) $('#btn-settings').onclick = openSettings;
   renderTabs();
   renderMonth();
   $('#btn-save').onclick = saveChanges;
@@ -229,7 +233,7 @@ function renderTabs() {
     };
   });
   const plus = $('#btn-add-month');
-  if (plus) plus.onclick = () => toast('Новый месяц появится в следующем шаге');
+  if (plus) plus.onclick = addMonth;
 }
 
 function updateSaveBar() {
@@ -247,13 +251,18 @@ function renderMonth() {
     </div>
     ${renderMonthBody(month)}
     ${isAdmin() ? `
-      <button id="btn-toggle-lock" class="btn-secondary">
-        ${month.closed ? '🔓 открыть месяц' : '🔒 закрыть месяц'}
-      </button>` : ''}
+      <div class="month-actions">
+        <button id="btn-toggle-lock" class="btn-secondary">
+          ${month.closed ? '🔓 открыть месяц' : '🔒 закрыть месяц'}
+        </button>
+        ${month.closed ? '' : '<button id="btn-delete-month" class="btn-danger">🗑 удалить месяц</button>'}
+      </div>` : ''}
   `;
   page.onchange = onEditInput;
   const lockBtn = $('#btn-toggle-lock');
-  if (lockBtn) lockBtn.onclick = () => toast('Замок месяца появится в следующем шаге');
+  if (lockBtn) lockBtn.onclick = toggleLock;
+  const delBtn = $('#btn-delete-month');
+  if (delBtn) delBtn.onclick = deleteCurrentMonth;
   updateSaveBar();
 }
 
@@ -374,48 +383,279 @@ function chainWarning(view) {
 
 // ---------- сохранение ----------
 
-async function saveChanges() {
-  if (!isDirty()) return;
-  if (!state.transport) { toast('Сохранение недоступно'); return; }
-  const btn = $('#btn-save');
-  btn.disabled = true;
-  btn.textContent = 'Сохраняю…';
+// Общая запись в репозиторий. mutate — правка state.data перед PUT (структурные действия).
+// При конфликте данные перечитываются заново; буфер правок при этом не теряется.
+async function putData(message, mutate) {
+  if (!state.transport) { toast('Сохранение недоступно'); return false; }
+  const cfg = { ...DEFAULT_CFG, token: state.token };
   try {
     let sha = state.sha;
     if (!sha) {
-      const got = await state.transport.get({ ...DEFAULT_CFG, token: state.token });
+      const got = await state.transport.get(cfg);
       state.data = got.json;
       sha = got.sha;
-      applyBufferToData();
-    } else {
-      applyBufferToData();
     }
-    const res = await state.transport.put(
-      { ...DEFAULT_CFG, token: state.token },
-      state.data, sha, `Затраты: правки ${state.currentMonthKey}`,
-    );
+    if (mutate) mutate(state.data);
+    const res = await state.transport.put(cfg, state.data, sha, message);
     state.sha = res.sha;
-    resetBuffer();
-    toast('Сохранено ✓');
-    renderMonth();
+    return true;
   } catch (e) {
     if (e.code === 'conflict') {
       try {
-        const got = await state.transport.get({ ...DEFAULT_CFG, token: state.token });
+        const got = await state.transport.get(cfg);
         state.data = got.json;
         state.sha = got.sha;
       } catch { /* сеть: показываем то, что было */ }
-      // буфер не трогаем: правки остаются на экране поверх свежих данных и уйдут при следующем «Сохранить»
-      toast('Данные обновились с другого устройства — проверьте и жмите «Сохранить» ещё раз');
-      renderMonth();
+      toast('Данные обновились с другого устройства — проверьте и повторите действие');
     } else if (e.code === 'auth') {
       toast('GitHub отклонил токен — похоже, истёк срок. Обновите токен через setup-скрипт');
     } else {
-      toast(`Ошибка сохранения (${e.code || 'сеть'}) — правки остались на экране`);
+      toast(`Ошибка сохранения (${e.code || 'сеть'})`);
     }
-  } finally {
-    btn.disabled = false;
-    btn.textContent = '💾 Сохранить';
+    return false;
+  }
+}
+
+async function saveChanges() {
+  if (!isDirty()) return;
+  const btn = $('#btn-save');
+  btn.disabled = true;
+  btn.textContent = 'Сохраняю…';
+  applyBufferToData();
+  const ok = await putData(`Затраты: правки ${state.currentMonthKey}`);
+  if (ok) {
+    resetBuffer();
+    toast('Сохранено ✓');
+  } else {
+    toast('Правки остались на экране — проверьте и жмите «Сохранить» ещё раз');
+  }
+  renderMonth();
+  btn.disabled = false;
+  btn.textContent = '💾 Сохранить';
+}
+
+async function addMonth() {
+  const keys = monthKeys();
+  const last = keys[keys.length - 1];
+  if (state.currentMonthKey !== last) {
+    toast('Новый месяц создаётся от последнего — перейдите на него');
+    return;
+  }
+  const nk = nextMonthKey(last);
+  const ok = await putData(`Затраты: новый месяц ${nk}`, (d) => {
+    d.months[nk] = newMonthFrom(d.months[last]);
+    d.currentMonth = nk;
+  });
+  if (ok) {
+    resetBuffer();
+    state.currentMonthKey = nk;
+    renderApp();
+    toast(`${monthTitle(nk)} создан — план и счётчик унаследованы`);
+  } else {
+    toast('Не получилось создать месяц — попробуйте ещё раз');
+  }
+}
+
+async function toggleLock() {
+  const key = state.currentMonthKey;
+  const closing = !state.data.months[key].closed;
+  const ok = await putData(`Затраты: ${closing ? 'закрыт' : 'открыт'} месяц ${key}`, (d) => {
+    d.months[key].closed = closing;
+  });
+  if (ok) {
+    resetBuffer();
+    renderApp();
+    toast(closing ? 'Месяц закрыт 🔒 — редактировать и удалить нельзя' : 'Месяц открыт 🔓');
+  }
+}
+
+async function deleteCurrentMonth() {
+  const key = state.currentMonthKey;
+  const month = state.data.months[key];
+  if (month.closed) { toast('Закрытый месяц удалить нельзя — сначала откройте'); return; }
+  const keys = monthKeys();
+  const idx = keys.indexOf(key);
+  const mid = idx > 0 && idx < keys.length - 1;
+  const question = mid
+    ? `Удалить ${monthTitle(key)}? Цепочка счётчика сошьётся: следующий месяц получит показание от предыдущего.`
+    : `Удалить ${monthTitle(key)}?`;
+  if (!confirm(question)) return;
+  const ok = await putData(`Затраты: удалён месяц ${key}`, (d) => {
+    d.months = deleteMonth(d.months, key);
+    if (d.currentMonth === key) d.currentMonth = keys[keys.length - 2] || keys[0];
+  });
+  if (ok) {
+    const remaining = monthKeys();
+    state.currentMonthKey = remaining[Math.min(idx, remaining.length - 1)];
+    resetBuffer();
+    renderApp();
+    toast('Месяц удалён');
+  }
+}
+
+// ---------- настройки ----------
+
+let settingsDraft = null;
+
+function openSettings() {
+  if (settingsDraft) return;
+  const keys = monthKeys();
+  const last = keys[keys.length - 1];
+  const onLast = state.currentMonthKey === last;
+  const s = state.data.settings;
+  settingsDraft = {
+    income: s.income,
+    electricityRateVnd: s.electricityRateVnd,
+    waterPeople: s.waterPeople,
+    waterRateVnd: s.waterRateVnd,
+    cleaningRateVnd: s.cleaningRateVnd,
+    defaultVndPerRub: s.defaultVndPerRub,
+    items: s.items.map((it) => ({ ...it })),
+  };
+  const rows = settingsDraft.items.map((it, i) => `
+    <div class="settings-row" data-i="${i}">
+      <input class="s-name" data-k="name" value="${it.name}">
+      <input class="s-amount num-input" data-k="amount" inputmode="numeric" value="${it.amount}">
+      <button class="btn-danger s-del" data-i="${i}" title="Удалить статью">✕</button>
+    </div>`).join('');
+
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.id = 'settings-modal';
+  overlay.innerHTML = `
+    <div class="modal">
+      <h2>Настройки</h2>
+      ${onLast ? '' : '<div class="warn">Вы на историческом месяце — правки плана применяются только к последнему месяцу. План прошлого месяца изменить нельзя.</div>'}
+      <div id="settings-form" ${onLast ? '' : 'hidden'}>
+        <label>Доход, ₽ <input class="s-num" data-k="income" inputmode="numeric" value="${settingsDraft.income}"></label>
+        <h3>Статьи расходов</h3>
+        <div id="items-rows">${rows}</div>
+        <button id="btn-add-item" class="btn-secondary">＋ статья</button>
+        <h3>Коммуналка (₫)</h3>
+        <label>Ставка электричества, ₫/кВт·ч <input class="s-num" data-k="electricityRateVnd" inputmode="numeric" value="${settingsDraft.electricityRateVnd}"></label>
+        <label>Человек (вода) <input class="s-num" data-k="waterPeople" inputmode="numeric" value="${settingsDraft.waterPeople}"></label>
+        <label>Ставка воды, ₫/чел <input class="s-num" data-k="waterRateVnd" inputmode="numeric" value="${settingsDraft.waterRateVnd}"></label>
+        <label>Уборка, ₫ <input class="s-num" data-k="cleaningRateVnd" inputmode="numeric" value="${settingsDraft.cleaningRateVnd}"></label>
+        <label>Курс по умолчанию, ₫ за 1 ₽ <input class="s-num" data-k="defaultVndPerRub" inputmode="numeric" value="${settingsDraft.defaultVndPerRub}"></label>
+      </div>
+      <h3>Смена пароля</h3>
+      ${state.data.secrets?.token ? `
+        <div id="password-form">
+          <label>Текущий пароль <input type="password" id="pw-old" autocomplete="current-password"></label>
+          <label>Новый пароль <input type="password" id="pw-new" autocomplete="new-password"></label>
+          <label>Новый ещё раз <input type="password" id="pw-new2" autocomplete="new-password"></label>
+          <button id="btn-change-password" class="btn-secondary">Сменить пароль</button>
+        </div>` : '<p class="hint">Токен не настроен — смена пароля недоступна.</p>'}
+      <div class="modal-actions">
+        ${onLast ? '<button id="btn-settings-save" class="btn-primary">Сохранить настройки</button>' : ''}
+        <button id="btn-settings-close" class="btn-secondary">Закрыть</button>
+      </div>
+    </div>`;
+  document.body.appendChild(overlay);
+
+  overlay.querySelector('#btn-settings-close').onclick = closeSettings;
+  overlay.onclick = (e) => { if (e.target === overlay) closeSettings(); };
+
+  if (onLast) {
+    overlay.querySelector('#btn-add-item').onclick = () => {
+      settingsDraft.items.push({ id: `item-${Date.now()}`, name: 'Новая статья', amount: 0 });
+      const row = document.createElement('div');
+      row.className = 'settings-row';
+      row.dataset.i = String(settingsDraft.items.length - 1);
+      row.innerHTML = `
+        <input class="s-name" data-k="name" value="Новая статья">
+        <input class="s-amount num-input" data-k="amount" inputmode="numeric" value="0">
+        <button class="btn-danger s-del" data-i="${row.dataset.i}" title="Удалить статью">✕</button>`;
+      overlay.querySelector('#items-rows').appendChild(row);
+      row.querySelector('.s-del').onclick = () => row.remove();
+    };
+    overlay.querySelectorAll('.s-del').forEach((b) => {
+      b.onclick = () => b.closest('.settings-row').remove();
+    });
+    overlay.querySelector('#btn-settings-save').onclick = applySettings;
+  }
+
+  const pwBtn = overlay.querySelector('#btn-change-password');
+  if (pwBtn) pwBtn.onclick = changePassword;
+}
+
+function closeSettings() {
+  $('#settings-modal').remove();
+  settingsDraft = null;
+}
+
+function collectSettingsForm() {
+  const overlay = $('#settings-modal');
+  for (const el of overlay.querySelectorAll('.s-num')) {
+    const v = parseAmount(el.value);
+    if (v === null || v < 0) { toast('Проверьте числа в настройках — введено не целое число'); return null; }
+    settingsDraft[el.dataset.k] = v;
+  }
+  const items = [];
+  for (const row of overlay.querySelectorAll('.settings-row')) {
+    const name = row.querySelector('.s-name').value.trim();
+    const amount = parseAmount(row.querySelector('.s-amount').value);
+    if (!name || amount === null) { toast('У статьи должно быть имя и целая сумма'); return null; }
+    const i = Number(row.dataset.i);
+    items.push({ id: settingsDraft.items[i].id, name, amount });
+  }
+  if (items.length === 0) { toast('Нужна хотя бы одна статья'); return null; }
+  settingsDraft.items = items;
+  return settingsDraft;
+}
+
+async function applySettings() {
+  const draft = collectSettingsForm();
+  if (!draft) return;
+  const keys = monthKeys();
+  const last = keys[keys.length - 1];
+  const ok = await putData('Затраты: настройки', (d) => {
+    d.settings.income = draft.income;
+    d.settings.electricityRateVnd = draft.electricityRateVnd;
+    d.settings.waterPeople = draft.waterPeople;
+    d.settings.waterRateVnd = draft.waterRateVnd;
+    d.settings.cleaningRateVnd = draft.cleaningRateVnd;
+    d.settings.defaultVndPerRub = draft.defaultVndPerRub;
+    d.settings.items = draft.items.map((it) => ({ ...it }));
+    // снапшот последнего месяца обновляется теми же правками
+    const plan = d.months[last].plan;
+    plan.income = draft.income;
+    plan.electricityRateVnd = draft.electricityRateVnd;
+    plan.waterPeople = draft.waterPeople;
+    plan.waterRateVnd = draft.waterRateVnd;
+    plan.cleaningRateVnd = draft.cleaningRateVnd;
+    plan.items = draft.items.map((it) => ({ ...it }));
+  });
+  if (ok) {
+    closeSettings();
+    resetBuffer();
+    renderApp();
+    toast('Настройки сохранены — действуют с последнего месяца');
+  }
+}
+
+async function changePassword() {
+  const oldPw = $('#pw-old').value;
+  const newPw = $('#pw-new').value;
+  const newPw2 = $('#pw-new2').value;
+  if (!oldPw || !newPw || newPw !== newPw2) { toast('Пароли пустые или не совпадают'); return; }
+  let token;
+  try {
+    token = await decryptToken(state.data.secrets.token, oldPw);
+  } catch {
+    toast('Текущий пароль неверный');
+    return;
+  }
+  const blob = await encryptToken(token, newPw);
+  const ok = await putData('Затраты: смена пароля', (d) => {
+    d.secrets.token = blob;
+  });
+  if (ok) {
+    state.token = token;
+    state.adminPassword = newPw;
+    localStorage.setItem(PASSWORD_KEY, newPw);
+    closeSettings();
+    toast('Пароль сменён — на этом устройстве запомнен новый');
   }
 }
 
@@ -462,6 +702,7 @@ export async function initApp({ transport = null, data = null } = {}) {
   const params = new URLSearchParams(location.search);
   if (params.has('e2e') && !transport) {
     state.transport = makeE2ETransport(state.data);
+    window.__app = state; // для e2e-проверок
   }
 
   window.addEventListener('beforeunload', (e) => {

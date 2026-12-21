@@ -231,6 +231,35 @@ input:focus { outline: none; border-color: var(--accent); }
 .save-bar button { width: 100%; padding: 14px; font-size: 16px; border-radius: var(--radius); }
 .save-bar.hidden { display: none; }
 
+.month-actions { display: flex; gap: 10px; margin-bottom: 14px; }
+
+/* --- Модалка настроек --- */
+
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(10, 12, 15, 0.7);
+  display: flex; align-items: flex-start; justify-content: center;
+  padding: 24px 12px;
+  overflow-y: auto;
+  z-index: 50;
+}
+.modal {
+  width: 100%; max-width: 480px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+}
+.modal h2 { font-size: 18px; margin-bottom: 12px; }
+.modal h3 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); margin: 16px 0 8px; }
+.modal label { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 14px; color: var(--text); }
+.modal label input { width: 160px; }
+.modal .s-name { width: auto; flex: 1; font-size: 15px; }
+.modal .settings-row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+.modal .settings-row .s-amount { width: 100px; }
+.modal .modal-actions { display: flex; gap: 10px; margin-top: 18px; }
+.modal .modal-actions button { flex: 1; }
+
 @media (max-width: 420px) {
   .item .amounts { font-size: 13px; }
   .month-title { font-size: 21px; }

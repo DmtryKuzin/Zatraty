@@ -29,7 +29,8 @@ test('сид: коммуналка месяцев и конвертация в �
 test('сид: структура данных из спеки', () => {
   assert.equal(data.settings.items.length, 12);
   assert.equal(data.currentMonth, '2026-12');
-  assert.equal(data.secrets.token, '');
+  // token: '' до настройки или base64-шифроблок после setup-скрипта — в любом случае строка
+  assert.equal(typeof data.secrets.token, 'string');
   assert.equal(months['2026-10'].closed, true);
   assert.equal(months['2026-11'].closed, true);
   assert.equal(months['2026-12'].closed, false);
