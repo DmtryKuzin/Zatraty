@@ -127,23 +127,43 @@ function renderLogin() {
         <form id="admin-form" hidden>
           <input type="password" id="admin-password" placeholder="Пароль админа"
                  autocomplete="current-password">
+          <button type="submit" id="btn-login" class="btn-primary">Войти</button>
         </form>
+        <p id="login-error" class="login-error" hidden>Неверный пароль — попробуйте ещё раз</p>
       </div>
     </div>`;
 
   $('#btn-guest').onclick = () => { state.role = 'guest'; renderApp(); };
 
   $('#btn-admin').onclick = async () => {
+    const btn = $('#btn-admin');
     const saved = localStorage.getItem(PASSWORD_KEY);
-    if (saved && await tryAdminLogin(saved)) return;
+    if (saved) {
+      btn.disabled = true;
+      btn.textContent = 'Вхожу…';
+      const ok = await tryAdminLogin(saved);
+      btn.disabled = false;
+      btn.textContent = '🔑 Админ — править';
+      if (ok) return;
+    }
     $('#admin-form').hidden = false;
+    $('#login-error').hidden = true;
     $('#admin-password').focus();
   };
 
   $('#admin-form').onsubmit = async (e) => {
     e.preventDefault();
+    const btn = $('#btn-login');
+    btn.disabled = true;
+    btn.textContent = 'Проверяю пароль…';
+    $('#login-error').hidden = true;
     const password = $('#admin-password').value;
-    if (!(await tryAdminLogin(password))) toast('Неверный пароль');
+    const ok = await tryAdminLogin(password);
+    if (!ok) {
+      btn.disabled = false;
+      btn.textContent = 'Войти';
+      $('#login-error').hidden = false;
+    }
   };
 }
 
@@ -665,10 +685,15 @@ async function changePassword() {
   const newPw = $('#pw-new').value;
   const newPw2 = $('#pw-new2').value;
   if (!oldPw || !newPw || newPw !== newPw2) { toast('Пароли пустые или не совпадают'); return; }
+  const btn = $('#btn-change-password');
+  btn.disabled = true;
+  btn.textContent = 'Меняю пароль…';
   let token;
   try {
     token = await decryptToken(state.data.secrets.token, oldPw);
   } catch {
+    btn.disabled = false;
+    btn.textContent = 'Сменить пароль';
     toast('Текущий пароль неверный');
     return;
   }
@@ -676,12 +701,22 @@ async function changePassword() {
   const ok = await putData('Затраты: смена пароля', (d) => {
     d.secrets.token = blob;
   });
+  btn.disabled = false;
+  btn.textContent = 'Сменить пароль';
   if (ok) {
     state.token = token;
     state.adminPassword = newPw;
     localStorage.setItem(PASSWORD_KEY, newPw);
-    closeSettings();
-    toast('Пароль сменён — на этом устройстве запомнен новый');
+    // остаёмся в настройках и показываем явное подтверждение
+    const form = $('#password-form');
+    form.replaceChildren();
+    const msg = document.createElement('p');
+    msg.className = 'ok-msg';
+    msg.textContent = 'Пароль изменён ✓ — на этом устройстве запомнен, на других войдите им же';
+    form.appendChild(msg);
+    toast('Пароль сменён и сохранён в репозиторий');
+  } else {
+    toast('Пароль НЕ сменён — не удалось сохранить. Попробуйте ещё раз');
   }
 }
 

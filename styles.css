@@ -85,6 +85,16 @@ input:focus { outline: none; border-color: var(--accent); }
 }
 .login-card h1 { font-size: 28px; letter-spacing: 0.02em; }
 .login-card .subtitle { color: var(--text-muted); margin: 0 0 10px; }
+.login-card form { display: flex; flex-direction: column; gap: 10px; }
+.login-error { color: var(--red); font-size: 14px; margin: 4px 0 0; }
+.ok-msg {
+  color: var(--green);
+  background: var(--green-soft);
+  border: 1px solid rgba(127, 200, 162, 0.3);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  font-size: 14px;
+}
 
 /* --- Шапка и вкладки --- */
 
