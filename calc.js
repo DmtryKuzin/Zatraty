@@ -36,10 +36,14 @@ export function electricityVnd(meterIn, meterOut, rate) {
 
 export function monthUtilitiesVnd(month) {
   const plan = month.plan;
-  const electricity = electricityVnd(month.meterIn, month.meterOut, plan.electricityRateVnd);
+  // meterOut null — показание ещё не снято: итог электричества и общий итог не считаются
+  const electricity = month.meterOut === null
+    ? null
+    : electricityVnd(month.meterIn, month.meterOut, plan.electricityRateVnd);
   const water = plan.waterPeople * plan.waterRateVnd;
   const cleaning = plan.cleaningRateVnd;
-  return { electricity, water, cleaning, total: electricity + water + cleaning };
+  const total = electricity === null ? null : electricity + water + cleaning;
+  return { electricity, water, cleaning, total };
 }
 
 export function toRub(vnd, vndPerRub) {

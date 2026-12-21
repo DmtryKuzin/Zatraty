@@ -27,6 +27,11 @@ const nf = new Intl.NumberFormat('ru-RU');
 const fmtRub = (n) => `${nf.format(n)} ₽`;
 const fmtVnd = (n) => `${nf.format(n)} ₫`;
 
+// экранирование пользовательских строк перед вставкой в innerHTML/атрибуты
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+}[c]));
+
 const monthTitle = (key) => {
   const [y, m] = key.split('-').map(Number);
   return `${MONTH_NAMES[m - 1]} ${y}`;
@@ -308,7 +313,7 @@ function renderMonthBody(month) {
     return `
       <div class="item ${cls}">
         <span class="mark">${mark}</span>
-        <span class="name">${item.name}</span>
+        <span class="name">${esc(item.name)}</span>
         <span class="amounts">
           план ${fmtRub(item.amount)} · внесено ${paidCell}
           <br><span class="status">${status}</span>
@@ -317,13 +322,15 @@ function renderMonthBody(month) {
   }).join('');
 
   const utils = monthUtilitiesVnd(view);
-  const elec = electricityVnd(view.meterIn, view.meterOut, plan.electricityRateVnd);
-  const elecLeft = elec - view.electricityPaidVnd;
+  const meterTaken = view.meterOut !== null;
+  const elec = meterTaken ? electricityVnd(view.meterIn, view.meterOut, plan.electricityRateVnd) : null;
+  const elecLeft = elec === null ? null : elec - view.electricityPaidVnd;
   const waterLeft = utils.water - view.waterPaidVnd;
   const cleanLeft = utils.cleaning - view.cleaningPaidVnd;
-  const left = (n) => n <= 0
+  const left = (n) => n === null ? '' : (n <= 0
     ? `<span class="status${n === 0 ? ' done' : ''}">${n === 0 ? 'оплачено' : `переплата ${fmtVnd(-n)}`}</span>`
-    : `<span class="status">осталось ${fmtVnd(n)}</span>`;
+    : `<span class="status">осталось ${fmtVnd(n)}</span>`);
+  const dash = '<span class="strong" style="color:var(--text-muted)">—</span>';
 
   const meterCell = canEdit
     ? numInput('meterOut', 'meterOut', view.meterOut === null ? '' : view.meterOut, 'placeholder="показание"')
@@ -347,7 +354,7 @@ function renderMonthBody(month) {
       <div class="util-row">
         <span class="u-name">⚡ Электричество<br><span style="font-size:13px;color:var(--text-muted)">${nf.format(view.meterIn)} → ${meterCell} × ${nf.format(plan.electricityRateVnd)} ₫</span></span>
         <span class="u-nums">
-          итог <span class="strong">${fmtVnd(elec)}</span><br>
+          итог <span class="strong">${elec === null ? dash : fmtVnd(elec)}</span><br>
           оплачено ${paidCellUtil('electricityPaidVnd', view.electricityPaidVnd)}<br>${left(elecLeft)}
         </span>
       </div>
@@ -366,8 +373,8 @@ function renderMonthBody(month) {
         </span>
       </div>
       <div class="util-total">
-        <span>Итого: <b>${fmtVnd(utils.total)}</b></span>
-        <span class="rub">≈ ${fmtRub(toRub(utils.total, view.vndPerRub))} (курс ${canEdit ? numInput('vndPerRub', 'vndPerRub', view.vndPerRub) : nf.format(view.vndPerRub)} ₫ за 1 ₽)</span>
+        <span>Итого: <b>${utils.total === null ? dash : fmtVnd(utils.total)}</b></span>
+        <span class="rub">${utils.total === null ? '' : `≈ ${fmtRub(toRub(utils.total, view.vndPerRub))} `}(курс ${canEdit ? numInput('vndPerRub', 'vndPerRub', view.vndPerRub) : nf.format(view.vndPerRub)} ₫ за 1 ₽)</span>
       </div>
     </div>`;
 }
@@ -376,7 +383,8 @@ function chainWarning(view) {
   const keys = monthKeys();
   const idx = keys.indexOf(state.currentMonthKey);
   if (idx <= 0) return '';
-  const prev = monthView(keys[idx - 1]);
+  // прошлый месяц — из сохранённых данных, не из буфера правок текущего месяца
+  const prev = state.data.months[keys[idx - 1]];
   if (prev.meterOut === null || view.meterIn === prev.meterOut) return '';
   return `<div class="warn">⚠️ Начальное показание (${nf.format(view.meterIn)}) не совпадает с показанием прошлого месяца (${nf.format(prev.meterOut)}) — итог электричества может быть неверным.</div>`;
 }
@@ -421,8 +429,8 @@ async function saveChanges() {
   const btn = $('#btn-save');
   btn.disabled = true;
   btn.textContent = 'Сохраняю…';
-  applyBufferToData();
-  const ok = await putData(`Затраты: правки ${state.currentMonthKey}`);
+  // буфер применяется внутри putData через mutate — уже после возможного перечитывания файла
+  const ok = await putData(`Затраты: правки ${state.currentMonthKey}`, applyBufferToData);
   if (ok) {
     resetBuffer();
     toast('Сохранено ✓');
@@ -434,6 +442,12 @@ async function saveChanges() {
   btn.textContent = '💾 Сохранить';
 }
 
+// защита несохранённых правок перед структурным действием
+function confirmDirtyLoss() {
+  if (!isDirty()) return true;
+  return confirm('Есть несохранённые правки — продолжить без сохранения? Правки будут потеряны.');
+}
+
 async function addMonth() {
   const keys = monthKeys();
   const last = keys[keys.length - 1];
@@ -441,6 +455,7 @@ async function addMonth() {
     toast('Новый месяц создаётся от последнего — перейдите на него');
     return;
   }
+  if (!confirmDirtyLoss()) return;
   const nk = nextMonthKey(last);
   const ok = await putData(`Затраты: новый месяц ${nk}`, (d) => {
     d.months[nk] = newMonthFrom(d.months[last]);
@@ -458,6 +473,7 @@ async function addMonth() {
 
 async function toggleLock() {
   const key = state.currentMonthKey;
+  if (!confirmDirtyLoss()) return;
   const closing = !state.data.months[key].closed;
   const ok = await putData(`Затраты: ${closing ? 'закрыт' : 'открыт'} месяц ${key}`, (d) => {
     d.months[key].closed = closing;
@@ -474,6 +490,8 @@ async function deleteCurrentMonth() {
   const month = state.data.months[key];
   if (month.closed) { toast('Закрытый месяц удалить нельзя — сначала откройте'); return; }
   const keys = monthKeys();
+  if (keys.length <= 1) { toast('Единственный месяц удалить нельзя'); return; }
+  if (!confirmDirtyLoss()) return;
   const idx = keys.indexOf(key);
   const mid = idx > 0 && idx < keys.length - 1;
   const question = mid
@@ -482,7 +500,9 @@ async function deleteCurrentMonth() {
   if (!confirm(question)) return;
   const ok = await putData(`Затраты: удалён месяц ${key}`, (d) => {
     d.months = deleteMonth(d.months, key);
-    if (d.currentMonth === key) d.currentMonth = keys[keys.length - 2] || keys[0];
+    if (d.currentMonth === key) {
+      d.currentMonth = idx > 0 ? keys[idx - 1] : keys[1];
+    }
   });
   if (ok) {
     const remaining = monthKeys();
@@ -514,7 +534,7 @@ function openSettings() {
   };
   const rows = settingsDraft.items.map((it, i) => `
     <div class="settings-row" data-i="${i}">
-      <input class="s-name" data-k="name" value="${it.name}">
+      <input class="s-name" data-k="name" value="${esc(it.name)}">
       <input class="s-amount num-input" data-k="amount" inputmode="numeric" value="${it.amount}">
       <button class="btn-danger s-del" data-i="${i}" title="Удалить статью">✕</button>
     </div>`).join('');
@@ -607,8 +627,10 @@ function collectSettingsForm() {
 async function applySettings() {
   const draft = collectSettingsForm();
   if (!draft) return;
+  if (!confirmDirtyLoss()) return;
   const keys = monthKeys();
   const last = keys[keys.length - 1];
+  const lastClosed = state.data.months[last].closed;
   const ok = await putData('Затраты: настройки', (d) => {
     d.settings.income = draft.income;
     d.settings.electricityRateVnd = draft.electricityRateVnd;
@@ -617,20 +639,24 @@ async function applySettings() {
     d.settings.cleaningRateVnd = draft.cleaningRateVnd;
     d.settings.defaultVndPerRub = draft.defaultVndPerRub;
     d.settings.items = draft.items.map((it) => ({ ...it }));
-    // снапшот последнего месяца обновляется теми же правками
-    const plan = d.months[last].plan;
-    plan.income = draft.income;
-    plan.electricityRateVnd = draft.electricityRateVnd;
-    plan.waterPeople = draft.waterPeople;
-    plan.waterRateVnd = draft.waterRateVnd;
-    plan.cleaningRateVnd = draft.cleaningRateVnd;
-    plan.items = draft.items.map((it) => ({ ...it }));
+    // снапшот последнего месяца обновляется теми же правками; замок месяца не обходится
+    if (!d.months[last].closed) {
+      const plan = d.months[last].plan;
+      plan.income = draft.income;
+      plan.electricityRateVnd = draft.electricityRateVnd;
+      plan.waterPeople = draft.waterPeople;
+      plan.waterRateVnd = draft.waterRateVnd;
+      plan.cleaningRateVnd = draft.cleaningRateVnd;
+      plan.items = draft.items.map((it) => ({ ...it }));
+    }
   });
   if (ok) {
     closeSettings();
     resetBuffer();
     renderApp();
-    toast('Настройки сохранены — действуют с последнего месяца');
+    toast(lastClosed
+      ? 'Настройки сохранены — снапшот обновится при создании следующего месяца (текущий закрыт)'
+      : 'Настройки сохранены — действуют с последнего месяца');
   }
 }
 
@@ -700,9 +726,13 @@ export async function initApp({ transport = null, data = null } = {}) {
     ? state.data.currentMonth : keys[keys.length - 1];
 
   const params = new URLSearchParams(location.search);
-  if (params.has('e2e') && !transport) {
+  if (transport) {
+    state.transport = transport;
+  } else if (params.has('e2e')) {
     state.transport = makeE2ETransport(state.data);
     window.__app = state; // для e2e-проверок
+  } else {
+    state.transport = { get: getRepoFile, put: putRepoFile };
   }
 
   window.addEventListener('beforeunload', (e) => {

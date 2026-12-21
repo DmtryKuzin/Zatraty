@@ -91,3 +91,21 @@ test('deleteMonth: сшивка цепочки при удалении из се
   assert.equal(after['2026-12'].meterIn, 100);
   assert.equal(after['2026-12'].meterOut, 300);
 });
+
+test('monthUtilitiesVnd: показание не снято (meterOut null) — итог не считается', () => {
+  const month = {
+    meterIn: 22022,
+    meterOut: null,
+    plan: {
+      electricityRateVnd: 4000,
+      waterPeople: 3,
+      waterRateVnd: 100000,
+      cleaningRateVnd: 150000,
+    },
+  };
+  const u = monthUtilitiesVnd(month);
+  assert.equal(u.electricity, null);
+  assert.equal(u.total, null);
+  assert.equal(u.water, 300000);
+  assert.equal(u.cleaning, 150000);
+});
