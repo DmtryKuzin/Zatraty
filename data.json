@@ -337,17 +337,17 @@
       "vndPerRub": 300,
       "paid": {
         "rent": 60000,
-        "util-housing": 0,
-        "parents": 0,
-        "savings": 0,
-        "util-apt": 0,
-        "mobile": 0,
+        "util-housing": 10000,
+        "parents": 30000,
+        "savings": 50000,
+        "util-apt": 15000,
+        "mobile": 1400,
         "school-max": 13000,
-        "food": 0,
-        "finik": 0,
-        "gym-dima": 0,
-        "gym-max": 0,
-        "bike": 0
+        "food": 50000,
+        "finik": 5000,
+        "gym-dima": 5500,
+        "gym-max": 5500,
+        "bike": 10000
       }
     }
   },
