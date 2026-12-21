@@ -163,35 +163,37 @@ input:focus { outline: none; border-color: var(--accent); }
 .summary-row { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
 .summary-row .num { font-weight: 650; }
 
-/* --- Статьи чек-листа --- */
+/* --- Статьи чек-листа: две строки — название+план / внесено+статус --- */
 
 .item {
-  display: flex; align-items: baseline; gap: 10px;
-  padding: 9px 10px;
+  padding: 10px 12px;
   border-radius: var(--radius-sm);
-  margin-bottom: 6px;
   border: 1px solid transparent;
 }
 .item.done { background: var(--green-soft); border-color: rgba(127, 200, 162, 0.18); }
 .item.undone { background: var(--red-soft); border-color: rgba(224, 138, 138, 0.16); }
+.items-wrap { display: grid; gap: 8px; }
+.item-top { display: flex; align-items: baseline; gap: 8px; }
 .item .mark { flex: 0 0 auto; font-size: 13px; }
 .item.done .mark { color: var(--green); }
 .item.undone .mark { color: var(--red); }
 .item .name { flex: 1 1 auto; min-width: 0; }
-.item .amounts {
-  flex: 0 0 auto; text-align: right; font-variant-numeric: tabular-nums;
-  font-size: 14px; color: var(--text);
+.item .plan { flex: 0 0 auto; font-size: 14px; color: var(--text-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.item-bottom {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  margin-top: 6px; padding-left: 21px;
 }
+.item .brought {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 14px; color: var(--text-muted);
+}
+.item .status { font-size: 14px; }
 .item.done .status { color: var(--green); }
 .item.undone .status { color: var(--red); }
-.items-total {
-  display: flex; justify-content: space-between;
-  font-size: 14px; color: var(--text-muted);
-  padding: 8px 10px 0;
-  font-variant-numeric: tabular-nums;
-}
 
 /* --- Коммуналка --- */
+
+.utils-wrap { display: grid; }
 
 .util-row {
   display: flex; justify-content: space-between; align-items: baseline; gap: 10px;
@@ -259,8 +261,19 @@ input:focus { outline: none; border-color: var(--accent); }
 
 @media (min-width: 1180px) {
   #app { max-width: 1060px; }
-  .month-grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: start; gap: 18px; }
+  .month-grid { grid-template-columns: 1fr; }
   .login { padding-top: 18vh; }
+  /* статьи в три колонки по 4, коммуналка — плитками в ряд */
+  .items-wrap { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .utils-wrap { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .util-row {
+    border-bottom: none;
+    background: var(--card-soft);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px;
+  }
+  .util-total { grid-column: 1 / -1; padding-top: 4px; }
 }
 
 /* --- Модалка настроек --- */
@@ -291,6 +304,6 @@ input:focus { outline: none; border-color: var(--accent); }
 .modal .modal-actions button { flex: 1; }
 
 @media (max-width: 420px) {
-  .item .amounts { font-size: 13px; }
+  .item-bottom { padding-left: 0; }
   .month-title { font-size: 21px; }
 }

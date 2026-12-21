@@ -332,12 +332,15 @@ function renderMonthBody(month) {
       : `${fmtRub(view.paid[item.id] || 0)}`;
     return `
       <div class="item ${cls}">
-        <span class="mark">${mark}</span>
-        <span class="name">${esc(item.name)}</span>
-        <span class="amounts">
-          план ${fmtRub(item.amount)} · внесено ${paidCell}
-          <br><span class="status">${status}</span>
-        </span>
+        <div class="item-top">
+          <span class="mark">${mark}</span>
+          <span class="name">${esc(item.name)}</span>
+          <span class="plan">план ${fmtRub(item.amount)}</span>
+        </div>
+        <div class="item-bottom">
+          <span class="brought">внесено ${paidCell}</span>
+          <span class="status">${status}</span>
+        </div>
       </div>`;
   }).join('');
 
@@ -368,10 +371,11 @@ function renderMonthBody(month) {
         <span>Свободно: <span class="num">${fmtRub(free)}</span></span>
       </div>
       <h2>Обязательные расходы — план ${fmtRub(planTotal)} · внесено ${fmtRub(paidTotal)}</h2>
-      ${items}
+      <div class="items-wrap">${items}</div>
     </div>
     <div class="card">
       <h2>Коммуналка (₫)</h2>
+      <div class="utils-wrap">
       <div class="util-row">
         <span class="u-name">⚡ Электричество<br><span style="font-size:13px;color:var(--text-muted)">${nf.format(view.meterIn)} → ${meterCell} × ${nf.format(plan.electricityRateVnd)} ₫</span></span>
         <span class="u-nums">
@@ -396,6 +400,7 @@ function renderMonthBody(month) {
       <div class="util-total">
         <span>Итого: <b>${utils.total === null ? dash : fmtVnd(utils.total)}</b></span>
         <span class="rub">${utils.total === null ? '' : `≈ ${fmtRub(toRub(utils.total, view.vndPerRub))} `}(курс ${canEdit ? numInput('vndPerRub', 'vndPerRub', view.vndPerRub) : nf.format(view.vndPerRub)} ₫ за 1 ₽)</span>
+      </div>
       </div>
     </div>
     </div>`;
