@@ -187,6 +187,7 @@ input:focus { outline: none; border-color: var(--accent); }
   display: flex; align-items: center; gap: 8px;
   font-size: 14px; color: var(--text-muted);
 }
+.item .brought b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
 .item .status { font-size: 14px; }
 .item.done .status { color: var(--green); }
 .item.undone .status { color: var(--red); }
@@ -264,15 +265,24 @@ input:focus { outline: none; border-color: var(--accent); }
   .month-grid { grid-template-columns: 1fr; }
   .login { padding-top: 18vh; }
   /* статьи в три колонки по 4, коммуналка — плитками в ряд */
-  .items-wrap { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-  .utils-wrap { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .items-wrap { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 10px; }
+  /* карточка растягивается в высоту ряда, нижняя строка прибита к низу — ряды ровные */
+  .item { display: flex; flex-direction: column; }
+  .item-top { flex: 1 1 auto; }
+  .item-bottom { margin-top: auto; padding-left: 0; }
+  .utils-wrap { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 10px; }
   .util-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
     border-bottom: none;
     background: var(--card-soft);
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
     padding: 12px;
   }
+  .util-row .u-nums { margin-top: auto; }
+  .util-row .num-input { width: 96px; }
   .util-total { grid-column: 1 / -1; padding-top: 4px; }
 }
 

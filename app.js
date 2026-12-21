@@ -329,7 +329,7 @@ function renderMonthBody(month) {
       : `осталось ${nf.format(st.remaining)}`;
     const paidCell = canEdit
       ? numInput('paid', item.id, view.paid[item.id] || 0)
-      : `${fmtRub(view.paid[item.id] || 0)}`;
+      : `<b>${fmtRub(view.paid[item.id] || 0)}</b>`;
     return `
       <div class="item ${cls}">
         <div class="item-top">
