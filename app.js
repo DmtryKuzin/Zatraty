@@ -366,10 +366,11 @@ function renderMonthBody(month) {
     ${chainWarn}
     <div class="month-grid">
     <div class="card">
+      ${canEdit ? `
       <div class="summary-row">
         <span>Доход: <span class="num">${fmtRub(plan.income)}</span></span>
         <span>Свободно: <span class="num">${fmtRub(free)}</span></span>
-      </div>
+      </div>` : ''}
       <h2>Обязательные расходы — план ${fmtRub(planTotal)} · внесено ${fmtRub(paidTotal)}</h2>
       <div class="items-wrap">${items}</div>
     </div>
