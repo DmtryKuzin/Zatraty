@@ -331,9 +331,9 @@
       },
       "meterIn": 21865,
       "meterOut": 22035,
-      "electricityPaidVnd": 0,
-      "waterPaidVnd": 0,
-      "cleaningPaidVnd": 0,
+      "electricityPaidVnd": 680000,
+      "waterPaidVnd": 300000,
+      "cleaningPaidVnd": 150000,
       "vndPerRub": 300,
       "paid": {
         "rent": 60000,
