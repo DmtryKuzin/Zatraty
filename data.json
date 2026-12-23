@@ -259,7 +259,7 @@
       }
     },
     "2026-12": {
-      "closed": false,
+      "closed": true,
       "plan": {
         "income": 300000,
         "items": [
