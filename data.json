@@ -422,12 +422,21 @@
         "cleaningRateVnd": 150000
       },
       "meterIn": 22035,
-      "meterOut": 22036,
+      "meterOut": 22045,
       "electricityPaidVnd": 0,
       "waterPaidVnd": 0,
       "cleaningPaidVnd": 0,
       "vndPerRub": 300,
-      "paid": {}
+      "paid": {
+        "mobile": 1400,
+        "food": 50000,
+        "gym-dima": 5500,
+        "gym-max": 5500,
+        "finik": 5000,
+        "bike": 10000,
+        "util-apt": 15000,
+        "school-max": 13000
+      }
     }
   },
   "currentMonth": "2027-01"
